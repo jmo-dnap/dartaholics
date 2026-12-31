@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { newMatch, nextLeg, isCricket } from './lib/game.js';
+import { newMatch, nextLeg, startFrom, isCricket } from './lib/game.js';
 import Setup from './Setup.jsx';
+import BullUp from './BullUp.jsx';
 import Scoreboard from './Scoreboard.jsx';
 import Score01 from './Score01.jsx';
 import ScoreCricket from './ScoreCricket.jsx';
@@ -28,6 +29,13 @@ export default function App() {
   };
   const undo = () => stack.length > 1 && setStack(stack.slice(0, -1));
   const quit = () => window.confirm('End this match?') && setStack([]);
+  if (match.bullUp) {
+    return (
+      <main className="screen">
+        <BullUp match={match} quit={quit} choose={(player) => setStack([...stack, startFrom(match, player)])} />
+      </main>
+    );
+  }
   const Entry = isCricket(match.game) ? ScoreCricket : Score01;
 
   return (

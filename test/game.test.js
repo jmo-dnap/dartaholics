@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, apply01Turn, applyCricketTurn, nextLeg, checkout } from '../src/lib/game.js';
+import { newMatch, apply01Turn, applyCricketTurn, nextLeg, startFrom, checkout } from '../src/lib/game.js';
 
 const d = (n, m = 1) => ({ n, m });
 const two = (game, extra) => newMatch({ game, names: ['A', 'B'], ...extra });
@@ -62,4 +62,12 @@ test('checkout suggestions', () => {
   assert.equal(checkout(40), 'D20');
   assert.equal(checkout(169), null);
   assert.equal(checkout(100, 1), null);
+});
+test('bull up picks who throws first', () => {
+  const m = two('501');
+  assert.equal(m.bullUp, true);
+  assert.equal(startFrom(m, 1).thrower, 1);
+  assert.equal(nextLeg(startFrom(m, 1)).thrower, 0);
+  assert.equal(startFrom(m).thrower, 0);
+  assert.equal(newMatch({ game: '501', names: ['A'] }).bullUp, false);
 });

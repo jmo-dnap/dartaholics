@@ -50,6 +50,11 @@ button.darkred { background: #8E0B21; }
 .overlay h2 { margin: 0; font-style: italic; font-size: 52px; color: #FFD200; }
 .overlay p { margin: 0; font-size: 32px; }
 .overlay .gold { height: 56px; font-size: 26px; }
+.bullup { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; text-align: center; }
+.bullup h2 { margin: 0; font-style: italic; font-size: 48px; color: #FFD200; }
+.bullup p { margin: 0 0 6px; font: 500 16px Barlow, sans-serif; color: #C5CDE0; }
+.pick { flex: none; min-height: 68px; background: #141C33; border-left: 8px solid; font-size: 30px; }
+.bullup .skip { flex: none; margin-top: auto; }
 .ghost { height: 46px; background: transparent; border: 1px solid #5A6794; }
 .setup { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }

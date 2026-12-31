@@ -25,6 +25,7 @@ export function newMatch({ game, names, teams = false, legsToWin = 1 }) {
     sides: freshSides(count, game),
     stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null })),
     legs: Array(count).fill(0),
+    bullUp: names.length > 1, // waiting to hear who was closest to the bull
     legStarter: 0, thrower: 0, history: [], legWinner: null, matchWinner: null, message: '',
   };
 }
@@ -37,6 +38,12 @@ function finishTurn(match, side, sides, stat, { winner = null, message = '', ent
   }
   const legs = match.legs.map((n, i) => (i === winner ? n + 1 : n));
   return { ...match, sides, stats, history, message, legs, legWinner: winner, matchWinner: legs[winner] >= match.legsToWin ? winner : null };
+}
+
+// The player closest to the bull throws first. Pass null to skip and keep the setup order.
+export function startFrom(match, player = null) {
+  const first = player ?? 0;
+  return { ...match, bullUp: false, legStarter: first, thrower: first };
 }
 
 export function nextLeg(match) {
