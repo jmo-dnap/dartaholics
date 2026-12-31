@@ -16,7 +16,7 @@ function freshSides(count, game) {
   }));
 }
 
-export function newMatch({ game, names, teams = false, legsToWin = 1, bots, talk, fast }) {
+export function newMatch({ game, names, teams = false, legsToWin = 1, bots, talk, fast, users, id }) {
   if (names.length < 1 || names.length > 4) throw new Error('1 to 4 players');
   if (teams && names.length !== 4) throw new Error('Teams need 4 players');
   const chicago = game === 'chicago';
@@ -26,6 +26,7 @@ export function newMatch({ game, names, teams = false, legsToWin = 1, bots, talk
   return {
     ...(chicago && { format: 'chicago' }),
     game, names, teams, legsToWin,
+    id, users: users ?? names.map(() => null), // who is logged in on each spot, for stats
     bots: bots ?? names.map(() => null), talkLevel: talk ?? 'Friendly', fast: Boolean(fast),
     sides: freshSides(count, game),
     stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null, legTurns: 0, legMarks: 0, legPoints: 0, markTurns: 0, pointTurns: 0 })),
@@ -35,14 +36,27 @@ export function newMatch({ game, names, teams = false, legsToWin = 1, bots, talk
   };
 }
 
+// Each player's own numbers, so partners in a team game keep separate stats.
+function credit(match, stat, entry) {
+  const cricket = isCricket(match.game);
+  return match.names.map((_, i) => {
+    const p = match.by?.[i] ?? { marks: 0, markTurns: 0, bestMarks: 0, points: 0, pointTurns: 0, bestPoints: 0 };
+    if (i !== match.thrower) return p;
+    return cricket
+      ? { ...p, marks: p.marks + entry, markTurns: p.markTurns + 1, bestMarks: Math.max(p.bestMarks, entry) }
+      : { ...p, points: p.points + entry, pointTurns: p.pointTurns + 1, bestPoints: Math.max(p.bestPoints, entry) };
+  });
+}
+
 function finishTurn(match, side, sides, stat, { winner = null, message = '', entry }) {
+  const by = credit(match, stat, entry);
   const stats = match.stats.map((s, i) => (i === side ? { ...s, ...stat } : s));
   const history = [...match.history, { side, value: entry }];
   if (winner === null) {
-    return { ...match, sides, stats, history, message, legWinner: null, thrower: (match.thrower + 1) % match.names.length };
+    return { ...match, sides, stats, by, history, message, legWinner: null, thrower: (match.thrower + 1) % match.names.length };
   }
   const legs = match.legs.map((n, i) => (i === winner ? n + 1 : n));
-  return { ...match, sides, stats, history, message, legs, legWinner: winner, matchWinner: legs[winner] >= match.legsToWin ? winner : null };
+  return { ...match, sides, stats, by, history, message, legs, legWinner: winner, matchWinner: legs[winner] >= match.legsToWin ? winner : null };
 }
 
 // The player closest to the bull throws first. Pass null to skip and keep the setup order.

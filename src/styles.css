@@ -98,3 +98,16 @@ input { height: 46px; padding: 0 12px; background: #141C33; border: 1px solid #3
 .account .big { margin-top: 6px; }
 .link { flex: none; min-height: 40px; background: transparent; text-decoration: underline; }
 .games .seg { flex: 1 1 28%; }
+.member { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; text-align: left; background: #141C33; border-left: 8px solid #38C172; font-size: 22px; }
+.member small { font: 700 12px Barlow, sans-serif; color: #38C172; }
+.overlay .note { font-size: 14px; }
+.profile > * { flex-shrink: 0; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.tile { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; background: #141C33; }
+.tile b { font-size: 36px; line-height: 1; color: #FFD200; }
+.tile span { font: 700 12px Barlow, sans-serif; color: #C5CDE0; }
+.stats { width: 100%; border-collapse: collapse; font-size: 18px; }
+.stats th { text-align: left; font: 700 12px Barlow, sans-serif; color: #C5CDE0; }
+.stats td, .stats th { padding: 5px 6px; }
+.stats tbody tr { background: #141C33; border-bottom: 2px solid #0A1020; }
+.stats td:last-child { white-space: nowrap; }

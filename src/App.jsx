@@ -7,6 +7,9 @@ import { reaction, line } from './lib/talk.js';
 import Scoreboard from './Scoreboard.jsx';
 import Score01 from './Score01.jsx';
 import ScoreCricket from './ScoreCricket.jsx';
+import { resultRows } from './lib/stats.js';
+import { saveResults } from './lib/save.js';
+import { supabase } from './lib/supabase.js';
 
 const KEY = 'dartaholics.v1';
 const isBotTurn = (m) => m.legWinner === null && !m.bullUp && Boolean(m.bots?.[m.thrower]);
@@ -23,8 +26,10 @@ export default function App() {
     try { localStorage.setItem(KEY, JSON.stringify(stack.slice(-200))); } catch { /* storage full or blocked */ }
   }, [stack]);
 
+  useEffect(() => { saveResults(); }, []); // anything that could not be saved last time
+
   const start = (options) => {
-    const next = newMatch(options);
+    const next = newMatch({ ...options, id: crypto.randomUUID() });
     const rival = next.bots.find((b) => b && !b.id.startsWith('L'));
     setStack([{ ...next, talk: rival && next.talkLevel !== 'Off' ? line(rival.id, 'start', next.talkLevel) : null }]);
   };
@@ -43,6 +48,13 @@ export default function App() {
     setStack(back);
   };
   const quit = () => window.confirm('End this match?') && setStack([]);
+  // Stats are saved on leaving the winner screen, after any last undo.
+  const done = () => {
+    saveResults(resultRows({ ...match, endedAt: new Date().toISOString() }));
+    setStack([]);
+  };
+  const saving = match.names.filter((_, i) => match.users?.[i]);
+  const guests = match.names.some((_, i) => !match.users?.[i] && !match.bots?.[i]);
   if (match.bullUp) {
     return (
       <main className="screen">
@@ -60,8 +72,14 @@ export default function App() {
           <Scoreboard match={match} />
           <h2>{match.matchWinner !== null ? 'MATCH WINNER' : 'GAME SHOT!'}</h2>
           <p>{match.names.filter((_, i) => (match.teams ? i % 2 : i) === match.legWinner).join(' · ')}</p>
+          {match.matchWinner !== null && supabase && (
+            <p className="note">
+              {saving.length > 0 && `Saving stats for ${saving.join(' and ')}. `}
+              {guests && 'Log in on a player spot before the next match to keep stats.'}
+            </p>
+          )}
           {match.matchWinner !== null
-            ? <button className="gold" onClick={() => setStack([])}>NEW MATCH</button>
+            ? <button className="gold" onClick={done}>NEW MATCH</button>
             : <button className="gold" onClick={() => setStack([...stack, { ...nextLeg(match), talk: null }])}>{match.format !== 'chicago' ? 'NEXT LEG' : match.legs[0] + match.legs[1] === 1 ? 'NEXT LEG: 501' : 'BULL UP FOR LEG 3'}</button>}
           {match.matchWinner === null && <button className="ghost" onClick={quit}>End match</button>}
           <button className="ghost" onClick={undo}>Undo last turn</button>

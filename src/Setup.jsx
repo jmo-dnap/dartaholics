@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { newBot, profile } from './lib/bot.js';
 import CrewPicker from './CrewPicker.jsx';
 import Account from './Account.jsx';
-import { useAccount } from './useAccount.js';
+import Profile from './Profile.jsx';
+import { useSeats } from './useAccount.js';
 import { supabase } from './lib/supabase.js';
 
 const GAMES = [['cricket', 'Cricket'], ['cutthroat', 'Cut-throat'], ['501', '501'], ['301', '301'], ['chicago', 'Chicago']];
@@ -17,9 +18,10 @@ export default function Setup({ onStart }) {
   const [picking, setPicking] = useState(null);
   const [talk, setTalk] = useState('Friendly');
   const [fast, setFast] = useState(false);
-  const account = useAccount();
-  const [panel, setPanel] = useState(null);
-  const fallback = (i) => (i === 0 && account.username) || `Player ${i + 1}`;
+  const seats = useSeats();
+  const [panel, setPanel] = useState(null); // { seat, view: 'login' | 'me' }
+  const fallback = (i) => seats.names[i] || `Player ${i + 1}`;
+  const open = (seat) => setPanel({ seat, view: seats.users[seat] ? 'me' : 'login' });
   const chicago = game === 'chicago'; // head to head: 2 players, or 4 as two teams
   const paired = count === 4 && (teams || chicago);
   const pick = (on) => (on ? 'seg on' : 'seg');
@@ -28,7 +30,8 @@ export default function Setup({ onStart }) {
     e.preventDefault();
     onStart({
       game, legsToWin: legs, teams: paired,
-      names: names.slice(0, count).map((n, i) => (bots[i] ? profile(bots[i]).name : n.trim() || fallback(i))),
+      names: names.slice(0, count).map((n, i) => (bots[i] ? profile(bots[i]).name : seats.names[i] || n.trim() || fallback(i))),
+      users: seats.users.slice(0, count).map((u, i) => (bots[i] ? null : u?.id ?? null)),
       bots: bots.slice(0, count).map((id) => (id ? newBot(id) : null)), talk, fast,
     });
   };
@@ -37,7 +40,7 @@ export default function Setup({ onStart }) {
     <main className="screen">
       <header className="bar">
         <h1>DARTAHOLICS</h1>
-        {supabase && <button type="button" className="tag" onClick={() => setPanel(account.user ? 'me' : 'login')}>{account.user ? account.username : 'Log in'}</button>}
+        {supabase && <button type="button" className="tag" onClick={() => open(0)}>{seats.users[0] ? 'My profile' : 'Log in'}</button>}
       </header>
       <form className="setup" onSubmit={start}>
         <fieldset><legend>Game</legend><div className="segs games">
@@ -52,11 +55,14 @@ export default function Setup({ onStart }) {
               <div className="who-row" key={i}>
                 {bots[i] ? (
                   <button type="button" className="botname" style={{ borderLeftColor: profile(bots[i]).color }} onClick={() => setPicking(i)}>{profile(bots[i]).name}{tag}</button>
+                ) : seats.users[i] ? (
+                  <button type="button" className="member" onClick={() => open(i)}>{seats.names[i]}{tag}<small>Stats on</small></button>
                 ) : (
                   <input value={v} maxLength={14} aria-label={`Player ${i + 1} name`} placeholder={`${fallback(i)}${tag}`}
                     onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
                 )}
-                {i > 0 && <button type="button" className="cpu" onClick={() => setPicking(i)} aria-label={`Computer player for spot ${i + 1}`}>{bots[i] ? 'Change' : 'Vs CPU'}</button>}
+                {supabase && !bots[i] && !seats.users[i] && <button type="button" className="cpu" onClick={() => open(i)} aria-label={`Log in player ${i + 1}`}>Log in</button>}
+                {i > 0 && !seats.users[i] && <button type="button" className="cpu" onClick={() => setPicking(i)} aria-label={`Computer player for spot ${i + 1}`}>{bots[i] ? 'Change' : 'Vs CPU'}</button>}
               </div>
             );
           })}
@@ -72,8 +78,9 @@ export default function Setup({ onStart }) {
           : '301 and 501 are straight in, double out.'}</p>
         <button className="gold big">START MATCH</button>
       </form>
-      {account.recovering ? <Account key="reset" start="reset" account={account} close={account.doneRecovering} />
-        : panel && <Account key={panel} start={panel} account={account} close={() => setPanel(null)} />}
+      {seats.recovering ? <Account key="reset" start="reset" close={seats.doneRecovering} />
+        : panel?.view === 'me' && seats.users[panel.seat] ? <Profile seat={panel.seat} user={seats.users[panel.seat]} close={() => setPanel(null)} />
+          : panel && <Account key={panel.seat} start="login" seat={panel.seat} taken={seats.users.filter((u, i) => u && i !== panel.seat).map((u) => u.id)} close={() => setPanel(null)} />}
       {picking !== null && (
         <CrewPicker current={bots[picking]} taken={bots.filter((id, j) => j !== picking && id && !id.startsWith('L'))}
           pick={(id) => { setBots(bots.map((x, j) => (j === picking ? id : x))); setPicking(null); }}
