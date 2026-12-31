@@ -1,0 +1,141 @@
+// Pure scoring rules. No UI code here, so it can be tested and later reused by a server.
+export const TARGETS = [20, 19, 18, 17, 16, 15, 25];
+export const IMPOSSIBLE_TOTALS = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
+const BOGEY = new Set([159, 162, 163, 165, 166, 168, 169]);
+
+export const isCricket = (game) => game === 'cricket' || game === 'cutthroat';
+export const sideOf = (match, player) => (match.teams ? player % 2 : player);
+export const sideCount = (match) => (match.teams ? 2 : match.names.length);
+export const sidePlayers = (match, side) => match.names.filter((_, i) => sideOf(match, i) === side);
+export const canCheckout = (score) => score >= 2 && score <= 170 && !BOGEY.has(score);
+
+function freshSides(count, game) {
+  return Array.from({ length: count }, () => ({
+    score: isCricket(game) ? 0 : Number(game),
+    marks: TARGETS.map(() => 0),
+  }));
+}
+
+export function newMatch({ game, names, teams = false, legsToWin = 1 }) {
+  if (names.length < 1 || names.length > 4) throw new Error('1 to 4 players');
+  if (teams && names.length !== 4) throw new Error('Teams need 4 players');
+  const count = teams ? 2 : names.length;
+  return {
+    game, names, teams, legsToWin,
+    sides: freshSides(count, game),
+    stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null })),
+    legs: Array(count).fill(0),
+    legStarter: 0, thrower: 0, history: [], legWinner: null, matchWinner: null, message: '',
+  };
+}
+
+function finishTurn(match, side, sides, stat, { winner = null, message = '', entry }) {
+  const stats = match.stats.map((s, i) => (i === side ? { ...s, ...stat } : s));
+  const history = [...match.history, { side, value: entry }];
+  if (winner === null) {
+    return { ...match, sides, stats, history, message, legWinner: null, thrower: (match.thrower + 1) % match.names.length };
+  }
+  const legs = match.legs.map((n, i) => (i === winner ? n + 1 : n));
+  return { ...match, sides, stats, history, message, legs, legWinner: winner, matchWinner: legs[winner] >= match.legsToWin ? winner : null };
+}
+
+export function nextLeg(match) {
+  const legStarter = (match.legStarter + 1) % match.names.length;
+  return { ...match, sides: freshSides(match.sides.length, match.game), history: [], legStarter, thrower: legStarter, legWinner: null, message: '' };
+}
+
+function cricketWinner(match, sides) {
+  const cut = match.game === 'cutthroat';
+  const found = sides.findIndex((s, i) =>
+    s.marks.every((m) => m === 3) &&
+    sides.every((o, j) => i === j || (cut ? s.score <= o.score : s.score >= o.score)));
+  return found < 0 ? null : found;
+}
+
+// darts: [{ n: 20|19|18|17|16|15|25|0, m: 1|2|3 }]. Stops counting once the leg is won.
+export function previewCricket(match, darts) {
+  const side = sideOf(match, match.thrower);
+  const sides = match.sides.map((s) => ({ score: s.score, marks: [...s.marks] }));
+  let marks = 0;
+  let winner = null;
+  for (const { n, m } of darts) {
+    const i = TARGETS.indexOf(n);
+    if (i < 0 || winner !== null) continue;
+    for (let k = 0; k < Math.min(m, n === 25 ? 2 : 3); k++) {
+      const open = sides.filter((o, j) => j !== side && o.marks[i] < 3);
+      if (sides[side].marks[i] < 3) {
+        sides[side].marks[i] += 1;
+        marks += 1;
+      } else if (open.length) {
+        if (match.game === 'cutthroat') open.forEach((o) => { o.score += n; });
+        else sides[side].score += n;
+        marks += 1;
+      }
+    }
+    winner = cricketWinner(match, sides);
+  }
+  return { sides, marks, winner };
+}
+
+export function applyCricketTurn(match, darts) {
+  if (match.legWinner !== null) return match;
+  const side = sideOf(match, match.thrower);
+  const { sides, marks, winner } = previewCricket(match, darts);
+  const s = match.stats[side];
+  return finishTurn(match, side, sides, { turns: s.turns + 1, marks: s.marks + marks, last: marks }, { winner, entry: marks });
+}
+
+// Straight in, double out. Pass { darts: [{ n, m }] } or { total }.
+export function apply01Turn(match, { darts, total }) {
+  if (match.legWinner !== null) return match;
+  const side = sideOf(match, match.thrower);
+  const start = match.sides[side].score;
+  let left = start;
+  let bust = false;
+  if (darts) {
+    for (const { n, m } of darts) {
+      left -= n * m;
+      if (left < 0 || left === 1 || (left === 0 && m !== 2)) { bust = true; break; }
+      if (left === 0) break;
+    }
+  } else {
+    if (!Number.isInteger(total) || total < 0 || total > 180 || IMPOSSIBLE_TOTALS.has(total)) {
+      return { ...match, message: `${total} is not possible with 3 darts` };
+    }
+    left = start - total;
+    bust = left < 0 || left === 1 || (left === 0 && !canCheckout(start));
+  }
+  if (bust) left = start;
+  const scored = start - left;
+  const s = match.stats[side];
+  const sides = match.sides.map((x, i) => (i === side ? { ...x, score: left } : x));
+  return finishTurn(match, side, sides, { turns: s.turns + 1, points: s.points + scored, last: scored },
+    { winner: left === 0 ? side : null, message: bust ? 'Bust' : '', entry: scored });
+}
+
+// Shortest double-out finish for `score` using at most `dartsLeft` darts, or null.
+export function checkout(score, dartsLeft = 3) {
+  if (!canCheckout(score) || dartsLeft < 1) return null;
+  const all = [];
+  for (let i = 20; i > 0; i--) all.push({ l: `T${i}`, v: i * 3 });
+  all.push({ l: 'BULL', v: 50, d: true }, { l: '25', v: 25 });
+  for (let i = 20; i > 0; i--) all.push({ l: `S${i}`, v: i }, { l: `D${i}`, v: i * 2, d: true });
+  const find = (rest, k) => {
+    if (k === 1) {
+      const d = all.find((x) => x.d && x.v === rest);
+      return d ? [d.l] : null;
+    }
+    for (const x of all) {
+      if (x.v < rest) {
+        const tail = find(rest - x.v, k - 1);
+        if (tail) return [x.l, ...tail];
+      }
+    }
+    return null;
+  };
+  for (let k = 1; k <= dartsLeft; k++) {
+    const r = find(score, k);
+    if (r) return r.join(' ');
+  }
+  return null;
+}
