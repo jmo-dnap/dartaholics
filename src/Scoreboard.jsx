@@ -15,7 +15,7 @@ export default function Scoreboard({ match, sides = match.sides }) {
         const legs = match.legsToWin > 1 ? ` · Legs ${match.legs[i]}` : '';
         const label = cricket ? 'MPR' : 'Avg';
         const game = per((cricket ? s.legMarks : s.legPoints) ?? 0, s.legTurns ?? 0);
-        const whole = per(cricket ? s.marks : s.points, s.turns);
+        const whole = per(cricket ? s.marks : s.points, (cricket ? s.markTurns : s.pointTurns) ?? s.turns);
         const line = match.legsToWin > 1 ? `Game ${label} ${game} · Match ${whole}${legs}` : `${label} ${game}`;
         return (
           <div key={i} className={i === turn ? 'card on' : 'card'} style={{ borderTopColor: COLORS[i] }}>

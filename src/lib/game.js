@@ -19,11 +19,15 @@ function freshSides(count, game) {
 export function newMatch({ game, names, teams = false, legsToWin = 1 }) {
   if (names.length < 1 || names.length > 4) throw new Error('1 to 4 players');
   if (teams && names.length !== 4) throw new Error('Teams need 4 players');
+  const chicago = game === 'chicago';
+  if (chicago && !(names.length === 2 || teams)) throw new Error('Chicago is 2 players or 2 teams');
+  if (chicago) { game = 'cricket'; legsToWin = 2; } // leg 1 cricket, leg 2 501, leg 3 picked at the bull
   const count = teams ? 2 : names.length;
   return {
+    ...(chicago && { format: 'chicago' }),
     game, names, teams, legsToWin,
     sides: freshSides(count, game),
-    stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null, legTurns: 0, legMarks: 0, legPoints: 0 })),
+    stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null, legTurns: 0, legMarks: 0, legPoints: 0, markTurns: 0, pointTurns: 0 })),
     legs: Array(count).fill(0),
     bullUp: names.length > 1, // waiting to hear who was closest to the bull
     legStarter: 0, thrower: 0, history: [], legWinner: null, matchWinner: null, message: '',
@@ -41,15 +45,23 @@ function finishTurn(match, side, sides, stat, { winner = null, message = '', ent
 }
 
 // The player closest to the bull throws first. Pass null to skip and keep the setup order.
-export function startFrom(match, player = null) {
+// In the third leg of Chicago the winner of the bull also names the game.
+export function startFrom(match, player = null, game = null) {
   const first = player ?? 0;
-  return { ...match, bullUp: false, legStarter: first, thrower: first };
+  const picked = match.pickGame && game ? { game, sides: freshSides(match.sides.length, game), pickGame: false } : {};
+  return { ...match, ...picked, bullUp: false, legStarter: first, thrower: first };
 }
 
 export function nextLeg(match) {
   const legStarter = (match.legStarter + 1) % match.names.length;
   const stats = match.stats.map((s) => ({ ...s, legTurns: 0, legMarks: 0, legPoints: 0 }));
-  return { ...match, stats, sides: freshSides(match.sides.length, match.game), history: [], legStarter, thrower: legStarter, legWinner: null, message: '' };
+  let { game } = match;
+  let decider = {};
+  if (match.format === 'chicago') {
+    if (match.legs[0] + match.legs[1] === 1) game = '501';
+    else decider = { bullUp: true, pickGame: true };
+  }
+  return { ...match, ...decider, game, stats, sides: freshSides(match.sides.length, game), history: [], legStarter, thrower: legStarter, legWinner: null, message: '' };
 }
 
 // Once 20 to 15 are closed by everyone, how many bull marks each side needs to win.
@@ -110,7 +122,7 @@ export function applyCricketTurn(match, darts) {
   const side = sideOf(match, match.thrower);
   const { sides, marks, winner } = previewCricket(match, darts);
   const s = match.stats[side];
-  return finishTurn(match, side, sides, { turns: s.turns + 1, marks: s.marks + marks, last: marks, legTurns: (s.legTurns ?? 0) + 1, legMarks: (s.legMarks ?? 0) + marks }, { winner, entry: marks });
+  return finishTurn(match, side, sides, { turns: s.turns + 1, markTurns: (s.markTurns ?? s.turns) + 1, marks: s.marks + marks, last: marks, legTurns: (s.legTurns ?? 0) + 1, legMarks: (s.legMarks ?? 0) + marks }, { winner, entry: marks });
 }
 
 // Straight in, double out. Pass { darts: [{ n, m }] } or { total }.
@@ -137,7 +149,7 @@ export function apply01Turn(match, { darts, total }) {
   const scored = start - left;
   const s = match.stats[side];
   const sides = match.sides.map((x, i) => (i === side ? { ...x, score: left } : x));
-  return finishTurn(match, side, sides, { turns: s.turns + 1, points: s.points + scored, last: scored, legTurns: (s.legTurns ?? 0) + 1, legPoints: (s.legPoints ?? 0) + scored },
+  return finishTurn(match, side, sides, { turns: s.turns + 1, pointTurns: (s.pointTurns ?? s.turns) + 1, points: s.points + scored, last: scored, legTurns: (s.legTurns ?? 0) + 1, legPoints: (s.legPoints ?? 0) + scored },
     { winner: left === 0 ? side : null, message: bust ? 'Bust' : '', entry: scored });
 }
 

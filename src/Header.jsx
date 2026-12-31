@@ -4,7 +4,7 @@ export default function Header({ match, quit }) {
   return (
     <header className="bar">
       <h1>DARTAHOLICS</h1>
-      <span className="tag">{LABEL[match.game]}</span>
+      <span className="tag">{match.format === 'chicago' ? (match.pickGame ? 'CHICAGO' : `CHICAGO · ${match.game === 'cricket' ? 'CRICKET' : match.game}`) : LABEL[match.game]}</span>
       <button className="x" onClick={quit} aria-label="End match">✕</button>
     </header>
   );

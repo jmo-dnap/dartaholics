@@ -103,3 +103,18 @@ test('01 tracks average per round for the game and the match', () => {
   m = nextLeg(m);
   assert.deepEqual([m.stats[0].legPoints, m.stats[0].legTurns, m.stats[0].points], [0, 0, 100]);
 });
+test('Chicago goes cricket, 501, then the bull winner picks', () => {
+  const win501 = (m) => { m.sides[m.thrower].score = 40; return apply01Turn(m, { total: 40 }); };
+  const winCricket = (m) => { m.sides[m.thrower].marks = [3, 3, 3, 3, 3, 3, 1]; m.sides[m.thrower].score = 500; return applyCricketTurn(m, [d(25, 2)]); };
+  let m = startFrom(newMatch({ game: 'chicago', names: ['A', 'B'] }), 0);
+  assert.equal(m.game, 'cricket');
+  m = nextLeg(winCricket(m));
+  assert.deepEqual([m.game, m.sides[0].score, m.thrower], ['501', 501, 1]);
+  m = nextLeg(win501(m));
+  assert.deepEqual([m.bullUp, m.pickGame], [true, true]);
+  m = startFrom(m, 1, 'cricket');
+  assert.deepEqual([m.game, m.sides[0].score, m.thrower, m.bullUp], ['cricket', 0, 1, false]);
+  assert.equal(winCricket(m).matchWinner, 1);
+  assert.deepEqual([m.stats[0].markTurns, m.stats[1].pointTurns], [1, 1]);
+  assert.throws(() => newMatch({ game: 'chicago', names: ['A', 'B', 'C'] }));
+});

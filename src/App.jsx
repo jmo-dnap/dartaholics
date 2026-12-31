@@ -32,7 +32,7 @@ export default function App() {
   if (match.bullUp) {
     return (
       <main className="screen">
-        <BullUp match={match} quit={quit} choose={(player) => setStack([...stack, startFrom(match, player)])} />
+        <BullUp key={stack.length} match={match} quit={quit} choose={(player, game) => setStack([...stack, startFrom(match, player, game)])} />
       </main>
     );
   }
@@ -48,7 +48,7 @@ export default function App() {
           <p>{match.names.filter((_, i) => (match.teams ? i % 2 : i) === match.legWinner).join(' · ')}</p>
           {match.matchWinner !== null
             ? <button className="gold" onClick={() => setStack([])}>NEW MATCH</button>
-            : <button className="gold" onClick={() => setStack([...stack, nextLeg(match)])}>NEXT LEG</button>}
+            : <button className="gold" onClick={() => setStack([...stack, nextLeg(match)])}>{match.format !== 'chicago' ? 'NEXT LEG' : match.legs[0] + match.legs[1] === 1 ? 'NEXT LEG: 501' : 'BULL UP FOR LEG 3'}</button>}
           {match.matchWinner === null && <button className="ghost" onClick={quit}>End match</button>}
           <button className="ghost" onClick={undo}>Undo last turn</button>
         </div>

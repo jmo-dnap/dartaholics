@@ -60,8 +60,8 @@ button.darkred { background: #8E0B21; }
 .setup { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
 fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 legend { padding: 0 0 6px; font-size: 20px; color: #C5CDE0; }
-.segs { display: flex; gap: 4px; }
-.seg { flex: 1; min-height: 46px; background: #141C33; }
+.segs { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg { flex: 1 1 28%; min-height: 46px; background: #141C33; }
 .seg.on { background: #2F5FD0; }
 input { height: 46px; padding: 0 12px; background: #141C33; border: 1px solid #33416B; font: 700 16px Barlow, sans-serif; }
 .note { margin: 0; font: 500 14px Barlow, sans-serif; color: #C5CDE0; }
