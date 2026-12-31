@@ -7,6 +7,7 @@ create table public.profiles (
 );
 alter table public.profiles enable row level security;
 create policy "usernames are public" on public.profiles for select using (true);
+grant select on public.profiles to anon, authenticated;
 
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
