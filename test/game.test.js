@@ -71,3 +71,11 @@ test('bull up picks who throws first', () => {
   assert.equal(startFrom(m).thrower, 0);
   assert.equal(newMatch({ game: '501', names: ['A'] }).bullUp, false);
 });
+test('best of 3 ends as soon as one side has 2 legs', () => {
+  const win = (m) => { m.sides[m.thrower].score = 40; return apply01Turn(m, { total: 40 }); };
+  let m = win(startFrom(two('301', { legsToWin: 2 }), 0));
+  m = win(nextLeg(m));
+  m = nextLeg(m);
+  m.thrower = 0;
+  assert.equal(win(m).matchWinner, 0);
+});

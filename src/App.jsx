@@ -49,6 +49,7 @@ export default function App() {
           {match.matchWinner !== null
             ? <button className="gold" onClick={() => setStack([])}>NEW MATCH</button>
             : <button className="gold" onClick={() => setStack([...stack, nextLeg(match)])}>NEXT LEG</button>}
+          {match.matchWinner === null && <button className="ghost" onClick={quit}>End match</button>}
           <button className="ghost" onClick={undo}>Undo last turn</button>
         </div>
       )}

@@ -35,8 +35,8 @@ export default function Setup({ onStart }) {
           ))}
           {count === 4 && <button type="button" className={pick(teams)} aria-pressed={teams} onClick={() => setTeams(!teams)}>Play as 2 teams (1 & 3 vs 2 & 4)</button>}
         </fieldset>
-        <fieldset><legend>First to how many legs?</legend><div className="segs">
-          {[1, 2, 3].map((n) => <button type="button" key={n} className={pick(legs === n)} aria-pressed={legs === n} onClick={() => setLegs(n)}>{n}</button>)}
+        <fieldset><legend>Match length</legend><div className="segs">
+          {[[1, '1 leg'], [2, 'Best of 3'], [3, 'Best of 5']].map(([n, label]) => <button type="button" key={n} className={pick(legs === n)} aria-pressed={legs === n} onClick={() => setLegs(n)}>{label}</button>)}
         </div></fieldset>
         <p className="note">301 and 501 are straight in, double out.</p>
         <button className="gold big">START MATCH</button>
