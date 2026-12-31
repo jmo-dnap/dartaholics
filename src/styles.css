@@ -66,3 +66,29 @@ legend { padding: 0 0 6px; font-size: 20px; color: #C5CDE0; }
 input { height: 46px; padding: 0 12px; background: #141C33; border: 1px solid #33416B; font: 700 16px Barlow, sans-serif; }
 .note { margin: 0; font: 500 14px Barlow, sans-serif; color: #C5CDE0; }
 .big { flex: none; margin-top: auto; height: 56px; font-size: 26px; }
+
+.talk { flex: none; margin: 4px 6px 0; padding: 5px 8px; background: #141C33; font: 700 13px/17px Barlow, sans-serif; text-align: left; }
+.overlay .talk { margin: 0; font-size: 15px; }
+.who-row { display: flex; gap: 4px; }
+.who-row input, .botname { flex: 1; min-width: 0; }
+.botname { height: 46px; padding: 0 12px; text-align: left; background: #141C33; border-left: 8px solid; font-size: 22px; }
+.cpu { flex: none; width: 74px; height: 46px; }
+.picker { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: #0A1020; }
+.picker .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.picker h2 { margin: 8px 0 0; font-size: 20px; color: #C5CDE0; }
+.picker .seg, .picker .ghost { flex-shrink: 0; }
+.picker .segs .seg { flex: 1; }
+.rival { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; text-align: left; background: #141C33; border: 3px solid #141C33; }
+.rival.on, .levels .on { border-color: #FFD200; }
+.face { flex: none; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #0A1020; font-size: 24px; }
+.about { min-width: 0; display: flex; flex-direction: column; }
+.about b { font-size: 23px; line-height: 1.1; }
+.about i { font-style: normal; font-size: 16px; }
+.about span { font: 500 13px/17px Barlow, sans-serif; color: #C5CDE0; }
+.levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.levels button { display: flex; flex-direction: column; padding: 6px; background: #141C33; border: 3px solid #141C33; }
+.levels span { font: 700 12px Barlow, sans-serif; color: #C5CDE0; }
+.pick small { display: block; font: 700 13px Barlow, sans-serif; color: #FFD200; }
+.marktable { flex: none; width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; margin-bottom: 4px; }
+.marktable th { font-size: 16px; color: #8D97B5; }
+.marktable td { font-size: 22px; line-height: 26px; }

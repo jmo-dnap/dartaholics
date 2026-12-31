@@ -16,7 +16,7 @@ function freshSides(count, game) {
   }));
 }
 
-export function newMatch({ game, names, teams = false, legsToWin = 1 }) {
+export function newMatch({ game, names, teams = false, legsToWin = 1, bots, talk, fast }) {
   if (names.length < 1 || names.length > 4) throw new Error('1 to 4 players');
   if (teams && names.length !== 4) throw new Error('Teams need 4 players');
   const chicago = game === 'chicago';
@@ -26,6 +26,7 @@ export function newMatch({ game, names, teams = false, legsToWin = 1 }) {
   return {
     ...(chicago && { format: 'chicago' }),
     game, names, teams, legsToWin,
+    bots: bots ?? names.map(() => null), talkLevel: talk ?? 'Friendly', fast: Boolean(fast),
     sides: freshSides(count, game),
     stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null, legTurns: 0, legMarks: 0, legPoints: 0, markTurns: 0, pointTurns: 0 })),
     legs: Array(count).fill(0),
@@ -47,16 +48,16 @@ function finishTurn(match, side, sides, stat, { winner = null, message = '', ent
 // The player closest to the bull throws first. Pass null to skip and keep the setup order.
 // In the third leg of Chicago the winner of the bull also names the game.
 export function startFrom(match, player = null, game = null) {
-  const first = player ?? 0;
+  const first = player ?? match.legStarter;
   const picked = match.pickGame && game ? { game, sides: freshSides(match.sides.length, game), pickGame: false } : {};
-  return { ...match, ...picked, bullUp: false, legStarter: first, thrower: first };
+  return { ...match, ...picked, talk: null, bullUp: false, legStarter: first, thrower: first };
 }
 
 export function nextLeg(match) {
   const legStarter = (match.legStarter + 1) % match.names.length;
   const stats = match.stats.map((s) => ({ ...s, legTurns: 0, legMarks: 0, legPoints: 0 }));
   let { game } = match;
-  let decider = {};
+  let decider = { bullUp: match.names.length > 1 };
   if (match.format === 'chicago') {
     if (match.legs[0] + match.legs[1] === 1) game = '501';
     else decider = { bullUp: true, pickGame: true };

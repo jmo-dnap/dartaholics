@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { newMatch, nextLeg, startFrom, isCricket } from './lib/game.js';
 import Setup from './Setup.jsx';
 import BullUp from './BullUp.jsx';
+import BotTurn from './BotTurn.jsx';
+import { reaction, line } from './lib/talk.js';
 import Scoreboard from './Scoreboard.jsx';
 import Score01 from './Score01.jsx';
 import ScoreCricket from './ScoreCricket.jsx';
 
 const KEY = 'dartaholics.v1';
+const isBotTurn = (m) => m.legWinner === null && !m.bullUp && Boolean(m.bots?.[m.thrower]);
 const load = () => {
   try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
 };
@@ -20,14 +23,25 @@ export default function App() {
     try { localStorage.setItem(KEY, JSON.stringify(stack.slice(-200))); } catch { /* storage full or blocked */ }
   }, [stack]);
 
-  if (!match) return <Setup onStart={(options) => setStack([newMatch(options)])} />;
+  const start = (options) => {
+    const next = newMatch(options);
+    const rival = next.bots.find((b) => b && !b.id.startsWith('L'));
+    setStack([{ ...next, talk: rival && next.talkLevel !== 'Off' ? line(rival.id, 'start', next.talkLevel) : null }]);
+  };
+  if (!match) return <Setup onStart={start} />;
 
   const commit = (next) => {
     // A refused entry only changes the message, so don't add an undo step for it.
     if (next.history.length === match.history.length && next.legWinner === null) setStack([...stack.slice(0, -1), next]);
-    else setStack([...stack, next]);
+    else setStack([...stack, { ...next, talk: reaction(match, next) }]);
   };
-  const undo = () => stack.length > 1 && setStack(stack.slice(0, -1));
+  // Undo goes back to the last turn a person took, so the computer doesn't just throw again.
+  const undo = () => {
+    if (stack.length < 2) return;
+    const back = stack.slice(0, -1);
+    while (back.length > 1 && isBotTurn(back[back.length - 1])) back.pop();
+    setStack(back);
+  };
   const quit = () => window.confirm('End this match?') && setStack([]);
   if (match.bullUp) {
     return (
@@ -36,7 +50,7 @@ export default function App() {
       </main>
     );
   }
-  const Entry = isCricket(match.game) ? ScoreCricket : Score01;
+  const Entry = isBotTurn(match) ? BotTurn : isCricket(match.game) ? ScoreCricket : Score01;
 
   return (
     <main className="screen">
@@ -48,7 +62,7 @@ export default function App() {
           <p>{match.names.filter((_, i) => (match.teams ? i % 2 : i) === match.legWinner).join(' · ')}</p>
           {match.matchWinner !== null
             ? <button className="gold" onClick={() => setStack([])}>NEW MATCH</button>
-            : <button className="gold" onClick={() => setStack([...stack, nextLeg(match)])}>{match.format !== 'chicago' ? 'NEXT LEG' : match.legs[0] + match.legs[1] === 1 ? 'NEXT LEG: 501' : 'BULL UP FOR LEG 3'}</button>}
+            : <button className="gold" onClick={() => setStack([...stack, { ...nextLeg(match), talk: null }])}>{match.format !== 'chicago' ? 'NEXT LEG' : match.legs[0] + match.legs[1] === 1 ? 'NEXT LEG: 501' : 'BULL UP FOR LEG 3'}</button>}
           {match.matchWinner === null && <button className="ghost" onClick={quit}>End match</button>}
           <button className="ghost" onClick={undo}>Undo last turn</button>
         </div>

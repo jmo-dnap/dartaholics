@@ -5,7 +5,19 @@ const pt = (r, a) => {
   return `${(r * Math.cos(x)).toFixed(2)} ${(r * Math.sin(x)).toFixed(2)}`;
 };
 
-export default function Dartboard({ onHit }) {
+// Real millimetres to drawn radius: the rings are drawn wider than life so they can be tapped.
+const MM = [[0, 0], [6.35, 10], [15.9, 22], [99, 95], [107, 112], [162, 148], [170, 166], [260, 196]];
+const drawn = ({ x, y }) => {
+  const r = Math.hypot(x, y);
+  const k = MM.findIndex(([mm]) => mm >= r);
+  if (r === 0) return [0, 0];
+  const [a0, d0] = MM[k < 0 ? MM.length - 2 : k - 1];
+  const [a1, d1] = MM[k < 0 ? MM.length - 1 : k];
+  const d = Math.min(196, d0 + ((r - a0) / (a1 - a0)) * (d1 - d0));
+  return [(x * d) / r, (y * d) / r];
+};
+
+export default function Dartboard({ onHit = () => {}, marks = [] }) {
   return (
     <svg className="board" viewBox="-200 -200 400 400" role="group" aria-label="Dartboard. Tap where each dart landed">
       <circle r="198" fill="#05080F" />
@@ -20,6 +32,10 @@ export default function Dartboard({ onHit }) {
       })}
       <circle r="22" fill="#0E7A45" aria-label="Outer bull" onClick={() => onHit({ n: 25, m: 1, label: '25' })} />
       <circle r="10" fill="#C8102E" aria-label="Bull" onClick={() => onHit({ n: 25, m: 2, label: 'BULL' })} />
+      {marks.map((dart, i) => {
+        const [x, y] = drawn(dart);
+        return <circle key={i} cx={x} cy={y} r="8" fill="#FFD200" stroke="#05080F" strokeWidth="3" />;
+      })}
     </svg>
   );
 }

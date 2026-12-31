@@ -1,4 +1,5 @@
 import { isCricket, sideOf, sidePlayers, bullsNeeded } from './lib/game.js';
+import { profile } from './lib/bot.js';
 
 export const COLORS = ['#2F7CF6', '#FF8A00', '#38C172', '#C77DFF'];
 
@@ -8,6 +9,7 @@ export default function Scoreboard({ match, sides = match.sides }) {
   const many = sides.length > 2;
   const bulls = match.legWinner === null ? bullsNeeded(match, sides) : null;
   return (
+    <>
     <section className={many ? 'cards many' : 'cards'} style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, 1fr))` }}>
       {sides.map((side, i) => {
         const s = match.stats[i];
@@ -27,5 +29,7 @@ export default function Scoreboard({ match, sides = match.sides }) {
         );
       })}
     </section>
+    {match.talk && <p className="talk" aria-live="polite"><b style={{ color: profile(match.talk.id).color }}>{profile(match.talk.id).name}:</b> “{match.talk.text}”</p>}
+    </>
   );
 }

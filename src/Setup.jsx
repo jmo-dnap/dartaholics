@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { newBot, profile } from './lib/bot.js';
+import CrewPicker from './CrewPicker.jsx';
 
 const GAMES = [['cricket', 'Cricket'], ['cutthroat', 'Cut-throat'], ['501', '501'], ['301', '301'], ['chicago', 'Chicago']];
 
@@ -8,6 +10,10 @@ export default function Setup({ onStart }) {
   const [names, setNames] = useState(['', '', '', '']);
   const [teams, setTeams] = useState(false);
   const [legs, setLegs] = useState(1);
+  const [bots, setBots] = useState([null, null, null, null]); // ids; spot 1 is always a person
+  const [picking, setPicking] = useState(null);
+  const [talk, setTalk] = useState('Friendly');
+  const [fast, setFast] = useState(false);
   const chicago = game === 'chicago'; // head to head: 2 players, or 4 as two teams
   const paired = count === 4 && (teams || chicago);
   const pick = (on) => (on ? 'seg on' : 'seg');
@@ -16,7 +22,8 @@ export default function Setup({ onStart }) {
     e.preventDefault();
     onStart({
       game, legsToWin: legs, teams: paired,
-      names: names.slice(0, count).map((n, i) => n.trim() || `Player ${i + 1}`),
+      names: names.slice(0, count).map((n, i) => (bots[i] ? profile(bots[i]).name : n.trim() || `Player ${i + 1}`)),
+      bots: bots.slice(0, count).map((id) => (id ? newBot(id) : null)), talk, fast,
     });
   };
 
@@ -30,11 +37,20 @@ export default function Setup({ onStart }) {
         <fieldset><legend>Players</legend><div className="segs">
           {(chicago ? [2, 4] : [1, 2, 3, 4]).map((n) => <button type="button" key={n} className={pick(count === n)} aria-pressed={count === n} onClick={() => setCount(n)}>{n}</button>)}
         </div>
-          {names.slice(0, count).map((v, i) => (
-            <input key={i} value={v} maxLength={14} aria-label={`Player ${i + 1} name`}
-              placeholder={`Player ${i + 1}${paired ? ` · Team ${i % 2 ? 'B' : 'A'}` : ''}`}
-              onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
-          ))}
+          {names.slice(0, count).map((v, i) => {
+            const tag = paired ? ` · Team ${i % 2 ? 'B' : 'A'}` : '';
+            return (
+              <div className="who-row" key={i}>
+                {bots[i] ? (
+                  <button type="button" className="botname" style={{ borderLeftColor: profile(bots[i]).color }} onClick={() => setPicking(i)}>{profile(bots[i]).name}{tag}</button>
+                ) : (
+                  <input value={v} maxLength={14} aria-label={`Player ${i + 1} name`} placeholder={`Player ${i + 1}${tag}`}
+                    onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
+                )}
+                {i > 0 && <button type="button" className="cpu" onClick={() => setPicking(i)} aria-label={`Computer player for spot ${i + 1}`}>{bots[i] ? 'Change' : 'Vs CPU'}</button>}
+              </div>
+            );
+          })}
           {count === 4 && !chicago && <button type="button" className={pick(teams)} aria-pressed={teams} onClick={() => setTeams(!teams)}>Play as 2 teams (1 & 3 vs 2 & 4)</button>}
         </fieldset>
         {!chicago && (
@@ -47,6 +63,11 @@ export default function Setup({ onStart }) {
           : '301 and 501 are straight in, double out.'}</p>
         <button className="gold big">START MATCH</button>
       </form>
+      {picking !== null && (
+        <CrewPicker current={bots[picking]} taken={bots.filter((id, j) => j !== picking && id && !id.startsWith('L'))}
+          pick={(id) => { setBots(bots.map((x, j) => (j === picking ? id : x))); setPicking(null); }}
+          talk={talk} setTalk={setTalk} fast={fast} setFast={setFast} close={() => setPicking(null)} />
+      )}
     </main>
   );
 }
