@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, apply01Turn, applyCricketTurn, nextLeg, startFrom, checkout } from '../src/lib/game.js';
+import { newMatch, apply01Turn, applyCricketTurn, nextLeg, startFrom, bullsNeeded, checkout } from '../src/lib/game.js';
 
 const d = (n, m = 1) => ({ n, m });
 const two = (game, extra) => newMatch({ game, names: ['A', 'B'], ...extra });
@@ -78,4 +78,28 @@ test('best of 3 ends as soon as one side has 2 legs', () => {
   m = nextLeg(m);
   m.thrower = 0;
   assert.equal(win(m).matchWinner, 0);
+});
+test('bulls needed counts closing and catching up', () => {
+  const m = two('cricket');
+  assert.equal(bullsNeeded(m), null);
+  m.sides.forEach((s) => { s.marks = [3, 3, 3, 3, 3, 3, 0]; });
+  m.sides[0].marks[6] = 1;
+  m.sides[1].score = 60;
+  assert.deepEqual(bullsNeeded(m), [5, 3]);
+  const c = two('cutthroat');
+  c.sides.forEach((s) => { s.marks = [3, 3, 3, 3, 3, 3, 0]; });
+  c.sides[0].score = 60;
+  assert.deepEqual(bullsNeeded(c), [6, 3]);
+});
+test('cricket tracks marks per round for the game and the match', () => {
+  let m = applyCricketTurn(two('cricket', { legsToWin: 2 }), [d(20, 3)]);
+  assert.deepEqual([m.stats[0].legMarks, m.stats[0].marks], [3, 3]);
+  m = nextLeg(m);
+  assert.deepEqual([m.stats[0].legMarks, m.stats[0].legTurns, m.stats[0].marks], [0, 0, 3]);
+});
+test('01 tracks average per round for the game and the match', () => {
+  let m = apply01Turn(two('501', { legsToWin: 2 }), { total: 100 });
+  assert.deepEqual([m.stats[0].legPoints, m.stats[0].points], [100, 100]);
+  m = nextLeg(m);
+  assert.deepEqual([m.stats[0].legPoints, m.stats[0].legTurns, m.stats[0].points], [0, 0, 100]);
 });

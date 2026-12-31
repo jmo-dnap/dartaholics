@@ -23,7 +23,7 @@ export function newMatch({ game, names, teams = false, legsToWin = 1 }) {
   return {
     game, names, teams, legsToWin,
     sides: freshSides(count, game),
-    stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null })),
+    stats: Array.from({ length: count }, () => ({ turns: 0, points: 0, marks: 0, last: null, legTurns: 0, legMarks: 0, legPoints: 0 })),
     legs: Array(count).fill(0),
     bullUp: names.length > 1, // waiting to hear who was closest to the bull
     legStarter: 0, thrower: 0, history: [], legWinner: null, matchWinner: null, message: '',
@@ -48,7 +48,28 @@ export function startFrom(match, player = null) {
 
 export function nextLeg(match) {
   const legStarter = (match.legStarter + 1) % match.names.length;
-  return { ...match, sides: freshSides(match.sides.length, match.game), history: [], legStarter, thrower: legStarter, legWinner: null, message: '' };
+  const stats = match.stats.map((s) => ({ ...s, legTurns: 0, legMarks: 0, legPoints: 0 }));
+  return { ...match, stats, sides: freshSides(match.sides.length, match.game), history: [], legStarter, thrower: legStarter, legWinner: null, message: '' };
+}
+
+// Once 20 to 15 are closed by everyone, how many bull marks each side needs to win.
+// Returns null before that. A side's entry is null if bulls can no longer win it.
+export function bullsNeeded(match, sides = match.sides) {
+  const bull = TARGETS.indexOf(25);
+  if (!isCricket(match.game) || !sides.every((s) => s.marks.every((m, i) => i === bull || m === 3))) return null;
+  const cut = match.game === 'cutthroat';
+  return sides.map((side, i) => {
+    let extra = 0;
+    for (const [j, other] of sides.entries()) {
+      const behind = i === j ? 0 : cut ? side.score - other.score : other.score - side.score;
+      if (behind <= 0) continue;
+      // Points need someone who has not closed the bull: the one being caught in cut-throat, anyone otherwise.
+      const canScore = cut ? other.marks[bull] < 3 : sides.some((o, k) => k !== i && o.marks[bull] < 3);
+      if (!canScore) return null;
+      extra = Math.max(extra, Math.ceil(behind / 25));
+    }
+    return 3 - side.marks[bull] + extra;
+  });
 }
 
 function cricketWinner(match, sides) {
@@ -89,7 +110,7 @@ export function applyCricketTurn(match, darts) {
   const side = sideOf(match, match.thrower);
   const { sides, marks, winner } = previewCricket(match, darts);
   const s = match.stats[side];
-  return finishTurn(match, side, sides, { turns: s.turns + 1, marks: s.marks + marks, last: marks }, { winner, entry: marks });
+  return finishTurn(match, side, sides, { turns: s.turns + 1, marks: s.marks + marks, last: marks, legTurns: (s.legTurns ?? 0) + 1, legMarks: (s.legMarks ?? 0) + marks }, { winner, entry: marks });
 }
 
 // Straight in, double out. Pass { darts: [{ n, m }] } or { total }.
@@ -116,7 +137,7 @@ export function apply01Turn(match, { darts, total }) {
   const scored = start - left;
   const s = match.stats[side];
   const sides = match.sides.map((x, i) => (i === side ? { ...x, score: left } : x));
-  return finishTurn(match, side, sides, { turns: s.turns + 1, points: s.points + scored, last: scored },
+  return finishTurn(match, side, sides, { turns: s.turns + 1, points: s.points + scored, last: scored, legTurns: (s.legTurns ?? 0) + 1, legPoints: (s.legPoints ?? 0) + scored },
     { winner: left === 0 ? side : null, message: bust ? 'Bust' : '', entry: scored });
 }
 

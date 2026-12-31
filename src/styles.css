@@ -15,6 +15,7 @@ button:disabled { opacity: .45; }
 .who { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .score { font-size: clamp(44px, 8dvh, 72px); line-height: 1; }
 .many .score { font-size: 40px; }
+.need { font-size: 19px; line-height: 1.2; color: #FFD200; }
 .sub { font: 700 12px Barlow, sans-serif; color: #C5CDE0; }
 .middle { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px; }
 .board { width: 100%; height: 100%; }
