@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { newBot, profile } from './lib/bot.js';
 import CrewPicker from './CrewPicker.jsx';
+import Account from './Account.jsx';
+import { useAccount } from './useAccount.js';
+import { supabase } from './lib/supabase.js';
 
 const GAMES = [['cricket', 'Cricket'], ['cutthroat', 'Cut-throat'], ['501', '501'], ['301', '301'], ['chicago', 'Chicago']];
 
@@ -14,6 +17,9 @@ export default function Setup({ onStart }) {
   const [picking, setPicking] = useState(null);
   const [talk, setTalk] = useState('Friendly');
   const [fast, setFast] = useState(false);
+  const account = useAccount();
+  const [panel, setPanel] = useState(null);
+  const fallback = (i) => (i === 0 && account.username) || `Player ${i + 1}`;
   const chicago = game === 'chicago'; // head to head: 2 players, or 4 as two teams
   const paired = count === 4 && (teams || chicago);
   const pick = (on) => (on ? 'seg on' : 'seg');
@@ -22,16 +28,19 @@ export default function Setup({ onStart }) {
     e.preventDefault();
     onStart({
       game, legsToWin: legs, teams: paired,
-      names: names.slice(0, count).map((n, i) => (bots[i] ? profile(bots[i]).name : n.trim() || `Player ${i + 1}`)),
+      names: names.slice(0, count).map((n, i) => (bots[i] ? profile(bots[i]).name : n.trim() || fallback(i))),
       bots: bots.slice(0, count).map((id) => (id ? newBot(id) : null)), talk, fast,
     });
   };
 
   return (
     <main className="screen">
-      <header className="bar"><h1>DARTAHOLICS</h1></header>
+      <header className="bar">
+        <h1>DARTAHOLICS</h1>
+        {supabase && <button type="button" className="tag" onClick={() => setPanel(account.user ? 'me' : 'login')}>{account.user ? account.username : 'Log in'}</button>}
+      </header>
       <form className="setup" onSubmit={start}>
-        <fieldset><legend>Game</legend><div className="segs">
+        <fieldset><legend>Game</legend><div className="segs games">
           {GAMES.map(([id, label]) => <button type="button" key={id} className={pick(game === id)} aria-pressed={game === id} onClick={() => { setGame(id); if (id === 'chicago' && count % 2) setCount(2); }}>{label}</button>)}
         </div></fieldset>
         <fieldset><legend>Players</legend><div className="segs">
@@ -44,7 +53,7 @@ export default function Setup({ onStart }) {
                 {bots[i] ? (
                   <button type="button" className="botname" style={{ borderLeftColor: profile(bots[i]).color }} onClick={() => setPicking(i)}>{profile(bots[i]).name}{tag}</button>
                 ) : (
-                  <input value={v} maxLength={14} aria-label={`Player ${i + 1} name`} placeholder={`Player ${i + 1}${tag}`}
+                  <input value={v} maxLength={14} aria-label={`Player ${i + 1} name`} placeholder={`${fallback(i)}${tag}`}
                     onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
                 )}
                 {i > 0 && <button type="button" className="cpu" onClick={() => setPicking(i)} aria-label={`Computer player for spot ${i + 1}`}>{bots[i] ? 'Change' : 'Vs CPU'}</button>}
@@ -63,6 +72,8 @@ export default function Setup({ onStart }) {
           : '301 and 501 are straight in, double out.'}</p>
         <button className="gold big">START MATCH</button>
       </form>
+      {account.recovering ? <Account key="reset" start="reset" account={account} close={account.doneRecovering} />
+        : panel && <Account key={panel} start={panel} account={account} close={() => setPanel(null)} />}
       {picking !== null && (
         <CrewPicker current={bots[picking]} taken={bots.filter((id, j) => j !== picking && id && !id.startsWith('L'))}
           pick={(id) => { setBots(bots.map((x, j) => (j === picking ? id : x))); setPicking(null); }}
