@@ -44,11 +44,11 @@ export const CREW = {
   zookie: { name: 'Zookie Monster', initials: 'ZM', color: '#7FD36B', mpr: 2.0, avg: 42.7, sigma: 17.3, sigma501: 17, form: 0.02, chatty: 0.25, pick: 'cricket',
     style: 'Very steady. Loves 17s and bulls.' },
   jemeaux: { name: 'JeMeaux', initials: 'JM', color: '#FFD200', mpr: 1.8, avg: 39.1, sigma: 19.6, sigma501: 19.7, form: 0.06, chatty: 0.8, pick: 'cricket',
-    style: 'Cajun. Starts slow, gets hot, finishes strong.' },
+    style: 'Starts slow. Can get hot.' },
   paulie: { name: 'Point Up Paulie', initials: 'PP', color: '#7FB0FF', mpr: 1.8, avg: 39.1, sigma: 18.9, sigma501: 18.7, form: 0.07, chatty: 0.65, pick: 'cricket',
-    style: 'Piles on points. Brags the most.' },
+    style: 'Piles on points. Will tell you about it.' },
   kos: { name: 'Kaptain K-OS', initials: 'KK', color: '#D89BFF', mpr: 1.6, avg: 34.6, sigma: 25.1, sigma501: 24.7, form: 0.2, chatty: 0.55, pick: '501',
-    style: 'Very streaky. When he’s off, he’s WAY off.' },
+    style: 'Streaky. Will sneak in a surprise Bull. Can go K-Otic!' },
 };
 
 export const profile = (id) => CREW[id] ?? {
