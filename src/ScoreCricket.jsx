@@ -20,7 +20,8 @@ export default function ScoreCricket({ match, commit, undo, quit }) {
   return (
     <>
       <Header match={match} quit={quit} />
-      <Scoreboard match={match} sides={now.sides} />
+      <div className="tv"><Scoreboard match={match} sides={now.sides} /></div>
+      <div className="play">
       <div className="middle targets">
         {TARGETS.map((n, i) => {
           const bull = n === 25;
@@ -44,6 +45,7 @@ export default function ScoreCricket({ match, commit, undo, quit }) {
         <button className="darkred" onClick={() => add(0, 0, 'MISS')}>MISS</button>
       </div>
       <div className="pad"><button className="gold wide" onClick={() => commit(applyCricketTurn(match, darts))}>ENTER TURN</button></div>
+      </div>
     </>
   );
 }

@@ -34,7 +34,8 @@ export default function BotTurn({ match, commit, undo, quit }) {
   return (
     <>
       <Header match={match} quit={quit} />
-      <Scoreboard match={match} sides={sides} />
+      <div className="tv"><Scoreboard match={match} sides={sides} /></div>
+      <div className="play">
       <div className="middle"><Dartboard marks={seen} /></div>
       {cricket && (
         <table className="marktable">
@@ -50,6 +51,7 @@ export default function BotTurn({ match, commit, undo, quit }) {
           {bust && <small>BUST</small>}
         </div>
         <span />
+      </div>
       </div>
     </>
   );

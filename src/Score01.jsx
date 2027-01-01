@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apply01Turn, checkout, sideOf } from './lib/game.js';
 import Header from './Header.jsx';
 import Scoreboard from './Scoreboard.jsx';
@@ -31,6 +31,19 @@ export default function Score01({ match, commit, undo, quit, board, setBoard }) 
     else if (!board && expr) setExpr(expr.slice(0, -1));
     else undo();
   };
+  // A computer keyboard can type the score: digits, +, Enter and Backspace.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (board || match.legWinner !== null || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = /^[0-9+]$/.test(e.key) ? e.key : e.key === 'Enter' && expr ? 'ENTER' : e.key === 'Backspace' && expr ? 'BACK' : null;
+      if (!k) return;
+      e.preventDefault();
+      if (k === 'BACK') back();
+      else press(k);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const tone = (k, col) => (col === 0 || col === 4 ? 'quick' : k === 'ENTER' ? 'gold' : k === '+' ? 'blue' : k === 180 ? 'darkred' : typeof k === 'number' ? 'green' : 'digit');
   const shown = board
     ? (darts.length ? `${darts.map((d) => d.label).join('  ')} = ${thrown}` : 'TAP THE BOARD')
@@ -43,16 +56,20 @@ export default function Score01({ match, commit, undo, quit, board, setBoard }) 
   return (
     <>
       <Header match={match} quit={quit} />
-      <Scoreboard match={match} />
-      <div className="middle">
-        {board ? <Dartboard onHit={addDart} /> : (
-          <ol className="history">
-            {rounds.map((r) => (
-              <li key={r}><span className="round">{r + 1}</span>{bySide.map((a, i) => <span key={i}>{a[r] ?? ''}</span>)}</li>
-            ))}
-          </ol>
+      <div className="tv">
+        <Scoreboard match={match} />
+        {!board && (
+          <div className="middle">
+            <ol className="history">
+              {rounds.map((r) => (
+                <li key={r}><span className="round">{r + 1}</span>{bySide.map((a, i) => <span key={i}>{a[r] ?? ''}</span>)}</li>
+              ))}
+            </ol>
+          </div>
         )}
       </div>
+      <div className="play">
+      {board && <div className="middle"><Dartboard onHit={addDart} /></div>}
       <div className="strip">
         <span>{match.names[match.thrower]} TO THROW</span>
         <button onClick={() => { setBoard(!board); setDarts([]); setExpr(''); }}>{board ? 'Use keypad' : 'Use dartboard'}</button>
@@ -69,6 +86,7 @@ export default function Score01({ match, commit, undo, quit, board, setBoard }) 
           {ROWS.flatMap((row, r) => row.map((k, col) => <button key={`${r}-${col}`} className={tone(k, col)} onClick={() => press(k)}>{k}</button>))}
         </div>
       )}
+      </div>
     </>
   );
 }

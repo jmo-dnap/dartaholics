@@ -65,7 +65,7 @@ export default function App() {
   const Entry = isBotTurn(match) ? BotTurn : isCricket(match.game) ? ScoreCricket : Score01;
 
   return (
-    <main className="screen">
+    <main className="screen match">
       <Entry key={stack.length} match={match} commit={commit} undo={undo} quit={quit} board={board} setBoard={setBoard} />
       {match.legWinner !== null && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Leg finished">
